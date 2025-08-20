@@ -1,0 +1,15 @@
+{
+  "name": "@placecharity/framework-plugins-runner",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "builder": "bun builder/index.ts",
+    "runner": "bun runner/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
