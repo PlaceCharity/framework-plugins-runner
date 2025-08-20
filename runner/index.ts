@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { BUILD_ARTIFACT_FILES, exec, type BuildManifest } from "../shared";
+import type { PluginManifest } from "@placecharity/framework-types";
 
 function checkEnv(name: string) {
   if (process.env[name] == null) {
@@ -34,7 +35,7 @@ for (const file of fs.readdirSync(manifestsPath)) {
 
 const stateStrFile = path.join(workPath, "state.md");
 const stateFile = path.join(distPath, "state.json");
-const state = fs.existsSync(stateFile)
+const state: Record<string, BuildManifest> = fs.existsSync(stateFile)
   ? JSON.parse(fs.readFileSync(stateFile, "utf8"))
   : {};
 
@@ -66,7 +67,6 @@ console.log("Deleted:", deleted);
 
 if (Object.keys(changed).length === 0 && deleted.length === 0) {
   console.log("No changes");
-  process.exit(0);
 }
 
 async function run(plugin: string, manifest: BuildManifest) {
@@ -174,7 +174,7 @@ for (const name of deleted) {
   const oldCommit = stateBak[name]?.commit ?? "none";
   let oldCommitStr = oldCommit;
 
-  const repo = stateBak[name]?.repository ?? "unknown";
+  const repo = stateBak[name]?.repo ?? "unknown";
 
   if (repo.startsWith("https://github.com/")) {
     const repoUrl = repo.replace(".git", "");
@@ -187,5 +187,21 @@ for (const name of deleted) {
   stateStr += msg;
 }
 
+const plugins: (PluginManifest & { path: string })[] = [];
+for (const id in state) {
+  const pluginDir = path.join(distPath, "plugins", id);
+  if (!fs.existsSync(pluginDir)) continue;
+
+  const manifest: PluginManifest = JSON.parse(
+    fs.readFileSync(path.join(pluginDir, "manifest.json"), "utf-8")
+  );
+
+  plugins.push({ ...manifest, path: "/plugins/" + id + "/" });
+}
+
+fs.writeFileSync(
+  path.join(distPath, "plugins.json"),
+  JSON.stringify(plugins, null, 2)
+);
 fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
 fs.writeFileSync(stateStrFile, stateStr.trim() + "\n");
